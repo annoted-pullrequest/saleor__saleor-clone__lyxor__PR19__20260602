@@ -79,6 +79,7 @@ from .resolvers import (
     resolve_draft_orders,
     resolve_homepage_events,
     resolve_order,
+    resolve_latest_order_by_customer_email,
     resolve_order_by_token,
     resolve_orders,
     resolve_orders_total,
@@ -194,6 +195,23 @@ class OrderQueries(graphene.ObjectType):
         token=graphene.Argument(UUID, description="The order's token.", required=True),
         doc_category=DOC_CATEGORY_ORDERS,
     )
+    latest_order_by_customer_email = BaseField(
+        Order,
+        description=(
+            "Look up the latest order matching a customer email address."
+            + ADDED_IN_322
+        ),
+        email=graphene.Argument(
+            graphene.String,
+            description="Customer email address or email fragment.",
+            required=True,
+        ),
+        channel=graphene.Argument(
+            graphene.String,
+            description="Slug of a channel for which the data should be returned.",
+        ),
+        doc_category=DOC_CATEGORY_ORDERS,
+    )
 
     @staticmethod
     def resolve_homepage_events(_root, info: ResolveInfo, **kwargs):
@@ -264,6 +282,17 @@ class OrderQueries(graphene.ObjectType):
     @staticmethod
     def resolve_order_by_token(_root, info: ResolveInfo, *, token):
         wrapped_order = resolve_order_by_token(info, token)
+        if wrapped_order:
+            OrderByIdLoader(info.context).prime(
+                wrapped_order.node.id, wrapped_order.node
+            )
+        return wrapped_order
+
+    @staticmethod
+    def resolve_latest_order_by_customer_email(
+        _root, info: ResolveInfo, *, email, channel=None
+    ):
+        wrapped_order = resolve_latest_order_by_customer_email(info, email, channel)
         if wrapped_order:
             OrderByIdLoader(info.context).prime(
                 wrapped_order.node.id, wrapped_order.node

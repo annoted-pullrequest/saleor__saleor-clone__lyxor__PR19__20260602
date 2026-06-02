@@ -921,6 +921,19 @@ type Query {
     token: UUID!
   ): Order @doc(category: "Orders") @deprecated
 
+  """
+  Look up the latest order matching a customer email address.
+  
+  Added in Saleor 3.22.
+  """
+  latestOrderByCustomerEmail(
+    """Customer email address or email fragment."""
+    email: String!
+
+    """Slug of a channel for which the data should be returned."""
+    channel: String
+  ): Order @doc(category: "Orders")
+
   """Look up a navigation menu by ID or name."""
   menu(
     """Slug of a channel for which the data should be returned."""
@@ -12003,6 +12016,13 @@ type Order implements Node & ObjectWithMetadata @doc(category: "Orders") {
   Email address of the customer. The full data can be access for orders created in Saleor 3.2 and later, for other orders requires one of the following permissions: MANAGE_ORDERS, OWNER.
   """
   userEmail: String
+
+  """
+  Domain parsed from the order customer email.
+  
+  Added in Saleor 3.22.
+  """
+  customerEmailDomain: String
 
   """Returns True, if order requires shipping."""
   isShippingRequired: Boolean!

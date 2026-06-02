@@ -13,6 +13,7 @@ from ..channel.utils import get_default_channel_slug_or_graphql_error
 from ..core.context import SyncWebhookControlContext, get_database_connection_name
 from ..core.tracing import traced_resolver
 from ..utils.filters import filter_by_period
+from .filters import filter_customer_email
 
 ORDER_SEARCH_FIELDS = ("id", "discount_name", "token", "user_email", "user__email")
 
@@ -132,6 +133,17 @@ def resolve_order_by_token(info, token):
         .filter(id=token)
         .first()
     )
+    if not order:
+        return None
+    return SyncWebhookControlContext(node=order, allow_sync_webhooks=True)
+
+
+def resolve_latest_order_by_customer_email(info, email, channel_slug=None):
+    database_connection_name = get_database_connection_name(info.context)
+    qs = models.Order.objects.using(database_connection_name).non_draft()
+    if channel_slug:
+        qs = qs.filter(channel__slug=str(channel_slug))
+    order = filter_customer_email(qs, email).order_by("-created_at").first()
     if not order:
         return None
     return SyncWebhookControlContext(node=order, allow_sync_webhooks=True)

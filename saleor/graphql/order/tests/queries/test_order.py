@@ -1597,6 +1597,77 @@ QUERY_ORDER_BY_EXTERNAL_REFERENCE = """
 """
 
 
+QUERY_LATEST_ORDER_BY_CUSTOMER_EMAIL = """
+    query LatestOrderByCustomerEmail($email: String!, $channel: String) {
+        latestOrderByCustomerEmail(email: $email, channel: $channel) {
+            number
+            userEmail
+            customerEmailDomain
+            channel {
+                slug
+            }
+        }
+    }
+"""
+
+
+def test_query_latest_order_by_customer_email(
+    staff_api_client, order, channel_USD, permission_manage_orders
+):
+    # given
+    email = "customer@example.com"
+    older_order = order
+    older_order.user_email = email
+    older_order.channel = channel_USD
+    older_order.created_at = timezone.now() - timezone.timedelta(days=1)
+    older_order.save(update_fields=["user_email", "channel", "created_at"])
+
+    latest_order = Order.objects.create(
+        channel=channel_USD,
+        currency=channel_USD.currency_code,
+        user_email=email,
+        origin=OrderOrigin.CHECKOUT,
+    )
+    variables = {"email": email, "channel": channel_USD.slug}
+
+    # when
+    response = staff_api_client.post_graphql(
+        QUERY_LATEST_ORDER_BY_CUSTOMER_EMAIL,
+        variables,
+        permissions=[permission_manage_orders],
+    )
+
+    # then
+    content = get_graphql_content(response)
+    data = content["data"]["latestOrderByCustomerEmail"]
+    assert data["number"] == str(latest_order.number)
+    assert data["userEmail"] == latest_order.user_email
+    assert data["customerEmailDomain"] == "example.com"
+    assert data["channel"]["slug"] == channel_USD.slug
+
+
+def test_query_latest_order_by_customer_email_with_fragment(
+    staff_api_client, order, permission_manage_orders
+):
+    # given
+    email = "example.com"
+    order.user_email = "customer@example.com"
+    order.save(update_fields=["user_email"])
+    variables = {"email": email}
+
+    # when
+    response = staff_api_client.post_graphql(
+        QUERY_LATEST_ORDER_BY_CUSTOMER_EMAIL,
+        variables,
+        permissions=[permission_manage_orders],
+    )
+
+    # then
+    content = get_graphql_content(response)
+    data = content["data"]["latestOrderByCustomerEmail"]
+    assert data["number"] == str(order.number)
+
+
 def test_query_order_by_external_reference_missing_permission(user_api_client, order):
     # given
     query = QUERY_ORDER_BY_EXTERNAL_REFERENCE

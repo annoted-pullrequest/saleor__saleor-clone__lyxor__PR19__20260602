@@ -173,6 +173,12 @@ def filter_customer(qs, _, value):
     return qs
 
 
+def filter_customer_email(qs, value):
+    if not value:
+        return qs
+    return qs.filter(Q(user_email__icontains=value) | Q(user__email__icontains=value))
+
+
 def filter_created_range(qs, _, value):
     return filter_range_field(qs, "created_at__date", value)
 

@@ -1738,6 +1738,10 @@ class Order(SyncWebhookControlContextModelObjectType[ModelObjectType[models.Orde
         ),
         required=False,
     )
+    customer_email_domain = graphene.String(
+        description="Domain parsed from the order customer email." + ADDED_IN_322,
+        required=False,
+    )
     is_shipping_required = graphene.Boolean(
         description="Returns True, if order requires shipping.", required=True
     )
@@ -2515,6 +2519,15 @@ class Order(SyncWebhookControlContextModelObjectType[ModelObjectType[models.Orde
             .load(order.user_id)
             .then(_resolve_user_email)
         )
+
+    @staticmethod
+    def resolve_customer_email_domain(
+        root: SyncWebhookControlContext[models.Order], _info
+    ):
+        email = root.node.user_email
+        if not email and root.node.user_id:
+            return None
+        return email.split("@")[-1] if email else None
 
     @staticmethod
     def resolve_user(root: SyncWebhookControlContext[models.Order], info):
